@@ -155,6 +155,27 @@ def _create_table_with_composite_pk(db, table_name: str, schema: dict,
             db.execute(f"CREATE INDEX {idx_name} ON {table_name} ({idx_cols_str})")
 
 
+def _naive_utc(df: pd.DataFrame) -> pd.DataFrame:
+    """Convert any tz-aware datetime columns to naive UTC wall time.
+
+    Timestamp columns in this DB are `timestamp without time zone`. Writing a
+    tz-aware value makes PostgreSQL re-express it in the session TimeZone
+    before dropping the offset — a silent +9 h shift on an Asia/Seoul session
+    (the 2026-04 hpo_hp30 label-shift incident). Normalizing here makes every
+    write independent of the server's TimeZone setting.
+
+    Args:
+        df: DataFrame about to be written.
+
+    Returns:
+        The same DataFrame with tz-aware datetime columns made naive (UTC).
+    """
+    for col in df.columns:
+        if isinstance(df[col].dtype, pd.DatetimeTZDtype):
+            df[col] = df[col].dt.tz_convert('UTC').dt.tz_localize(None)
+    return df
+
+
 def insert(df: pd.DataFrame, table: str, db_config: dict, replace_key: dict = None, batch: int = 1000) -> int:
     """Insert DataFrame into database.
 
@@ -170,6 +191,7 @@ def insert(df: pd.DataFrame, table: str, db_config: dict, replace_key: dict = No
         Number of records inserted.
     """
     df.columns = df.columns.str.lower()
+    df = _naive_utc(df)
     records = df.to_dict('records')
 
     # NaN → None
@@ -233,6 +255,7 @@ def upsert(df: pd.DataFrame, table: str, db_config: dict,
         Number of records inserted (excludes skipped duplicates).
     """
     df.columns = df.columns.str.lower()
+    df = _naive_utc(df)
     records = df.to_dict('records')
 
     # NaN → None

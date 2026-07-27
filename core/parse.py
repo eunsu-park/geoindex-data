@@ -249,15 +249,19 @@ def parse_hpo_json(hp_data: dict, ap_data: dict, spec: dict) -> pd.DataFrame:
     hp_key = spec['hp_key']
     ap_key = spec['ap_key']
 
-    # Build Hp DataFrame
+    # The GFZ JSON API returns Z-suffixed ISO strings; parse to tz-aware UTC,
+    # then drop the tzinfo so downstream matches the text parser (naive UTC)
+    # and the DB's `timestamp without time zone` columns. Writing tz-aware
+    # values lets PostgreSQL re-express them in the session TimeZone before
+    # dropping the offset (+9 h on an Asia/Seoul session — the 2026-04
+    # hpo_hp30 label-shift incident).
     hp_df = pd.DataFrame({
-        'datetime': pd.to_datetime(hp_data['datetime']),
+        'datetime': pd.to_datetime(hp_data['datetime'], utc=True).tz_localize(None),
         hp_key: hp_data[hp_key],
     })
 
-    # Build ap DataFrame
     ap_df = pd.DataFrame({
-        'datetime': pd.to_datetime(ap_data['datetime']),
+        'datetime': pd.to_datetime(ap_data['datetime'], utc=True).tz_localize(None),
         ap_key: ap_data[ap_key],
     })
 
