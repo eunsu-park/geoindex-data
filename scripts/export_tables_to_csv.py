@@ -24,7 +24,7 @@ TABLES = [
     ('goes_proton',               'goes_proton', 'satellite, datetime'),
 ]
 
-DEFAULT_OUTPUT_DIR = '/opt/nas/ap_share/dataset/'
+DEFAULT_OUTPUT_DIR = os.path.expanduser('~/Projects/GeoIndex/datasets/')
 
 
 def export_table(db, table: str, order_by: str, output_path: Path) -> int:

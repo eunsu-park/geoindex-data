@@ -2,11 +2,11 @@
 # Database configuration for space weather time series data (OMNI, ACE, DSCOVR, etc.)
 
 db_config:
-  host: ${DB_HOST:localhost}
-  port: ${DB_PORT:5432}
+  host: ${SOLARIS_DB_HOST}
+  port: ${SOLARIS_DB_PORT:5432}
   database: space_weather
-  user: ${DB_USER}
-  password: ${DB_PASSWORD}
+  user: ${SOLARIS_DB_USER}
+  password: ${SOLARIS_DB_PASSWORD}
   log_queries: false
 
 schema_config:
@@ -327,27 +327,27 @@ schema_config:
 download_config:
   omni_low_resolution:
     url_pattern: "https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_{year}.dat"
-    save_dir: /opt/nas/archive/space_weather/omni/low_resolution
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/omni/low_resolution
 
   omni_high_resolution:
     url_pattern: "https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/omni_min{year}.asc"
-    save_dir: /opt/nas/archive/space_weather/omni/high_resolution
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/omni/high_resolution
 
   omni_high_resolution_5min:
     url_pattern: "https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/omni_5min{year}.asc"
-    save_dir: /opt/nas/archive/space_weather/omni/high_resolution_5min
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/omni/high_resolution_5min
 
   hpo_hp30:
     url_pattern: "https://kp.gfz.de/app/json/?start={year}-01-01T00:00:00Z&end={year}-12-31T23:59:59Z&index={index}"
     indexes: [Hp30, ap30]
     url_nowcast: "https://www-app3.gfz.de/kp_index/Hp30_ap30_nowcast.txt"
-    save_dir: /opt/nas/archive/space_weather/hpo/hp30
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/hpo/hp30
 
   hpo_hp60:
     url_pattern: "https://kp.gfz.de/app/json/?start={year}-01-01T00:00:00Z&end={year}-12-31T23:59:59Z&index={index}"
     indexes: [Hp60, ap60]
     url_nowcast: "https://www-app3.gfz.de/kp_index/Hp60_ap60_nowcast.txt"
-    save_dir: /opt/nas/archive/space_weather/hpo/hp60
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/hpo/hp60
 
   # GOES netCDF downloads from NOAA NCEI
   # URL placeholders: {NN} = satellite (e.g. 16), {YYYY} = year, {MM} = 2-digit month.
@@ -356,16 +356,16 @@ download_config:
     url_pattern_r: "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes{NN}/l2/data/xrsf-l2-avg1m/{YYYY}/{MM}/"
     url_pattern_legacy: "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/science/xrs/goes{NN}/xrsf-l2-avg1m_science/{YYYY}/{MM}/"
     file_extension: ".nc"
-    save_dir: /opt/nas/archive/space_weather/goes/xrs
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/goes/xrs
 
   goes_mag:
     url_pattern_r: "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes{NN}/l2/data/magn-l2-avg1m/{YYYY}/{MM}/"
     url_pattern_legacy: "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes{NN}/l2/data/magn-l2-avg1m/{YYYY}/{MM}/"
     file_extension: ".nc"
-    save_dir: /opt/nas/archive/space_weather/goes/mag
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/goes/mag
 
   goes_proton:
     url_pattern_r: "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes{NN}/l2/data/sgps-l2-avg1m/{YYYY}/{MM}/"
     url_pattern_legacy: "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes{NN}/l2/data/epead-science-proton-fluxes-l2-avg1m/{YYYY}/{MM}/"
     file_extension: ".nc"
-    save_dir: /opt/nas/archive/space_weather/goes/proton
+    save_dir: ${SOLARIS_ARCHIVE_ROOT}/space_weather/goes/proton

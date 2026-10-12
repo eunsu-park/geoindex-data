@@ -12,6 +12,7 @@ Directory structure after processing:
         invalid_header/          <- missing required headers
         invalid_data/            <- data errors
 """
+import os
 import argparse
 import shutil
 from pathlib import Path
@@ -293,7 +294,7 @@ def main():
 
     # Get download config
     download_config = config['download_config'].get('sdo', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/sdo')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/sdo'))
     dir_config = download_config.get('dirs', {
         'aia': 'aia',
         'hmi': 'hmi',

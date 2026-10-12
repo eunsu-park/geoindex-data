@@ -3,6 +3,7 @@
 Downloads LASCO coronagraph data from NRL archive, UMBRA realtime server,
 or VSO (Virtual Solar Observatory) and registers to unified lasco table.
 """
+import os
 import argparse
 import datetime
 from pathlib import Path
@@ -176,7 +177,7 @@ def main():
 
     # Get download root
     download_config = config['download_config'].get('lasco', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/solar_images/lasco')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/lasco'))
 
     # Initialize database if requested
     if args.init_db:

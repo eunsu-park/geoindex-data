@@ -3,6 +3,7 @@
 Scans camera directories for FITS files and registers them
 in the unified lasco table.
 """
+import os
 import argparse
 from pathlib import Path
 import sys
@@ -132,7 +133,7 @@ def main():
 
     # Get download root
     download_config = config['download_config'].get('lasco', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/solar_images/lasco')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/lasco'))
 
     # Initialize database if requested
     if args.init_db:

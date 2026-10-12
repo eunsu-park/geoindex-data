@@ -2,6 +2,7 @@
 
 Downloads SECCHI data from NASA servers and registers to unified secchi table.
 """
+import os
 import argparse
 import datetime
 from pathlib import Path
@@ -168,7 +169,7 @@ def main():
 
     # Get download root
     download_config = config['download_config'].get('secchi', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/solar_images/secchi')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/secchi'))
 
     # Initialize database if requested
     if args.init_db:

@@ -3,6 +3,7 @@
 Uses unified sdo table with telescope + channel structure.
 All valid files are stored in DB; best match selection is done at query time.
 """
+import os
 import argparse
 import datetime
 import shutil
@@ -282,7 +283,7 @@ def main():
 
     # Get download config
     download_config = config['download_config'].get('sdo', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/sdo')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/sdo'))
     dir_config = download_config.get('dirs', {
         'aia': 'aia',
         'hmi': 'hmi',

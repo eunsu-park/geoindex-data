@@ -46,12 +46,12 @@ egghouse[database] @ git+https://github.com/eunsu-park/egghouse.git
 
 ### 1. Environment Variables
 
-Set database connection parameters:
+Database connection and archive root come from `~/.solaris_env` (the shared
+SolARIS env file; never committed):
 
 ```bash
-export DB_HOST=localhost
-export DB_USER=your_user
-export DB_PASSWORD=your_password
+source ~/.solaris_env   # SOLARIS_DB_HOST, SOLARIS_DB_PORT, SOLARIS_DB_USER,
+                        # SOLARIS_DB_PASSWORD, SOLARIS_ARCHIVE_ROOT
 ```
 
 ### 2. Initialize Databases

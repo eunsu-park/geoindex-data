@@ -3,6 +3,7 @@
 Reads a JSON file produced by query_sdo.py, downloads the files,
 validates them, and registers to the unified sdo table.
 """
+import os
 import argparse
 import datetime
 import json
@@ -181,7 +182,7 @@ def main():
     db_config = config['db_config']
 
     download_config = config['download_config'].get('sdo', {})
-    download_root = download_config.get('download_root', '/opt/nas/archive/sdo')
+    download_root = download_config.get('download_root', os.path.join(os.environ['SOLARIS_ARCHIVE_ROOT'], 'solar_images/sdo'))
     dir_config = download_config.get('dirs', {
         'downloaded': 'downloaded',
         'invalid_file': 'invalid_file',
