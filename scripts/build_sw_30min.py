@@ -1,7 +1,7 @@
 """Build and query the sw_30min aggregation table.
 
-Aggregates OMNI 1-min and HPo 30-min data into 30-minute cadence,
-then stores the result in the sw_30min table.
+Aggregates OMNI 1-min and HPo 30-min data (swpy_data, read-only) into 30-minute
+cadence, then stores the result in geoindex.sw_30min of the research database.
 """
 import argparse
 from datetime import datetime
@@ -10,17 +10,18 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from egghouse.database import PostgresManager
-from core import load_config, aggregate_sw_30min, extract_event_data, insert
+from core import load_config, aggregate_sw_30min, extract_event_data
 
 
-def build_year(year: int, db_config: dict) -> int:
+def build_year(year: int, source_db: dict, research_db: dict) -> int:
     """Build sw_30min data for a single year.
 
     Deletes existing records for the year, then inserts new aggregated data.
 
     Args:
         year: Year to process.
-        db_config: Database configuration.
+        source_db: Source database configuration (swpy_data, read-only).
+        research_db: Research database configuration (holds geoindex.sw_30min).
 
     Returns:
         Number of records inserted.
@@ -28,27 +29,32 @@ def build_year(year: int, db_config: dict) -> int:
     start = datetime(year, 1, 1, 0, 0, 0)
     end = datetime(year, 12, 31, 23, 30, 0)
 
-    df = aggregate_sw_30min(start, end, db_config)
+    df = aggregate_sw_30min(start, end, source_db)
     if df.empty:
         return 0
 
+    # The column is timestamptz: write tz-aware UTC so the session time zone cannot shift it.
+    df['datetime'] = df['datetime'].dt.tz_localize('UTC')
+    records = df.astype(object).where(df.notna(), None).to_dict('records')
+
     # Delete existing records for this year, then insert
-    with PostgresManager(**db_config) as db:
+    with PostgresManager(**research_db) as db:
         db.execute(
-            "DELETE FROM sw_30min WHERE datetime >= %s AND datetime <= %s",
-            (start, end)
+            "DELETE FROM geoindex.sw_30min WHERE datetime >= %s AND datetime <= %s",
+            (df['datetime'].iloc[0], df['datetime'].iloc[-1])
         )
+        for i in range(0, len(records), 5000):
+            db.insert('sw_30min', records[i:i + 5000], schema='geoindex')
+    return len(records)
 
-    count = insert(df, 'sw_30min', db_config, batch=5000)
-    return count
 
-
-def build(args, db_config: dict):
+def build(args, source_db: dict, research_db: dict):
     """Build sw_30min table for year range.
 
     Args:
         args: Parsed CLI arguments.
-        db_config: Database configuration.
+        source_db: Source database configuration.
+        research_db: Research database configuration.
     """
     print("[Build sw_30min]")
     print(f"Year range: {args.start_year} ~ {args.end_year}")
@@ -56,7 +62,7 @@ def build(args, db_config: dict):
 
     total = 0
     for year in range(args.start_year, args.end_year + 1):
-        count = build_year(year, db_config)
+        count = build_year(year, source_db, research_db)
         print(f"  {year}: {count} records")
         total += count
 
@@ -92,7 +98,7 @@ def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(description='Build/Query sw_30min table')
     parser.add_argument('--config', type=str,
-                        default='configs/space_weather_config.yaml',
+                        default='configs/sw_30min_config.yaml',
                         help='Config file path')
 
     subparsers = parser.add_subparsers(dest='command', required=True)
@@ -119,12 +125,10 @@ def main():
     args = parser.parse_args()
 
     config = load_config(args.config)
-    db_config = config['db_config']
-
     if args.command == 'build':
-        build(args, db_config)
+        build(args, config['source_db'], config['research_db'])
     elif args.command == 'extract':
-        extract(args, db_config)
+        extract(args, config['research_db'])
 
 
 if __name__ == '__main__':

@@ -42,28 +42,29 @@ def main():
     parser.add_argument('-e', '--end', type=str, default=None,
                         help='End date (YYYY-MM-DD), inclusive')
     parser.add_argument('--config', type=str,
-                        default='configs/space_weather_config.yaml',
+                        default='configs/sw_30min_config.yaml',
                         help='Config file path')
     args = parser.parse_args()
 
     config = load_config(args.config)
-    db_config = config['db_config']
+    db_config = config['research_db']
 
     # Build query with optional date filters
-    cols_str = ', '.join(SW_30MIN_COLUMNS)
+    # datetime is timestamptz in geoindex.sw_30min; it is read and filtered as naive UTC.
+    cols_str = ', '.join(["datetime AT TIME ZONE 'UTC' AS datetime"] + SW_30MIN_COLUMNS[1:])
     conditions = []
     params = []
 
     if args.start:
-        conditions.append('datetime >= %s')
+        conditions.append("datetime >= %s::timestamp AT TIME ZONE 'UTC'")
         params.append(datetime.strptime(args.start, '%Y-%m-%d'))
     if args.end:
-        conditions.append('datetime <= %s')
+        conditions.append("datetime <= %s::timestamp AT TIME ZONE 'UTC'")
         params.append(datetime.strptime(args.end, '%Y-%m-%d').replace(
             hour=23, minute=59, second=59))
 
     where_clause = f" WHERE {' AND '.join(conditions)}" if conditions else ""
-    sql = f"SELECT {cols_str} FROM sw_30min{where_clause} ORDER BY datetime"
+    sql = f"SELECT {cols_str} FROM geoindex.sw_30min{where_clause} ORDER BY 1"
 
     print(f"[Export sw_30min to Parquet]")
     print(f"Query: {sql}")
@@ -74,7 +75,7 @@ def main():
     # Quick check: verify table exists and has data
     with PostgresManager(**db_config) as db:
         check = db.execute(
-            "SELECT COUNT(*) as cnt FROM sw_30min", fetch=True)
+            "SELECT COUNT(*) as cnt FROM geoindex.sw_30min", fetch=True)
         total = check[0]['cnt'] if check else 0
         print(f"Table sw_30min: {total:,} total rows")
 

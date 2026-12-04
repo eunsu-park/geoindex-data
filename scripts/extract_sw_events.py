@@ -30,12 +30,12 @@ def main():
     parser.add_argument('-o', '--output-dir', type=str, required=True,
                         help='Output directory for CSV files')
     parser.add_argument('--config', type=str,
-                        default='configs/space_weather_config.yaml',
+                        default='configs/sw_30min_config.yaml',
                         help='Config file path')
     args = parser.parse_args()
 
     config = load_config(args.config)
-    db_config = config['db_config']
+    db_config = config['research_db']
 
     start = datetime.strptime(args.start, '%Y-%m-%d %H:%M:%S')
     end = datetime.strptime(args.end, '%Y-%m-%d %H:%M:%S')

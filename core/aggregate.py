@@ -4,16 +4,19 @@ import pandas as pd
 from egghouse.database import PostgresManager
 
 
-# OMNI 1-min column mapping: output name -> source column in omni_high_resolution
+# OMNI 1-min column mapping: output name -> source column in swpy_data.df_omni_1min
 OMNI_COLUMN_MAP = {
-    'v': 'flow_speed_km_s',
-    'np': 'proton_density_n_cc',
-    't': 'temperature_k',
-    'bx': 'bx_gse_nt',
-    'by': 'by_gsm_nt',
-    'bz': 'bz_gsm_nt',
-    'bt': 'b_magnitude_nt',
+    'v': 'bulk_speed',
+    'np': 'proton_density',
+    't': 'ion_temperature',
+    'bx': 'bx_gse',
+    'by': 'by_gsm',
+    'bz': 'bz_gsm',
+    'bt': 'bt',
 }
+
+# Time columns of the source and of geoindex.sw_30min are timestamptz; they are read as naive UTC.
+UTC = "AT TIME ZONE 'UTC'"
 
 
 def aggregate_sw_30min(start_date: datetime, end_date: datetime,
@@ -26,7 +29,7 @@ def aggregate_sw_30min(start_date: datetime, end_date: datetime,
     Args:
         start_date: Start datetime (inclusive).
         end_date: End datetime (inclusive, last window starts here).
-        db_config: Database configuration dict.
+        db_config: Source database configuration dict (swpy_data, read-only).
 
     Returns:
         DataFrame with 30-min aggregated data. All timestamps are preserved;
@@ -41,10 +44,10 @@ def aggregate_sw_30min(start_date: datetime, end_date: datetime,
     source_cols = list(OMNI_COLUMN_MAP.values())
     source_cols_str = ', '.join(source_cols)
     omni_query = f"""
-        SELECT datetime, {source_cols_str}
-        FROM omni_high_resolution
-        WHERE datetime >= %s AND datetime < %s
-        ORDER BY datetime
+        SELECT datetime {UTC} AS datetime, {source_cols_str}
+        FROM df_omni_1min
+        WHERE datetime >= %s::timestamp {UTC} AND datetime < %s::timestamp {UTC}
+        ORDER BY 1
     """
     # Need data up to end_date + 30min for the last window
     query_end = end_date + timedelta(minutes=30)
@@ -82,11 +85,11 @@ def aggregate_sw_30min(start_date: datetime, end_date: datetime,
     omni_agg.index.name = 'datetime'
 
     # Query HPo hp30 data
-    hpo_query = """
-        SELECT datetime, ap30, hp30
-        FROM hpo_hp30
-        WHERE datetime >= %s AND datetime <= %s
-        ORDER BY datetime
+    hpo_query = f"""
+        SELECT datetime {UTC} AS datetime, ap30, hp30
+        FROM df_gfz_hp30
+        WHERE datetime >= %s::timestamp {UTC} AND datetime <= %s::timestamp {UTC}
+        ORDER BY 1
     """
     with PostgresManager(**db_config) as db:
         hpo_rows = db.execute(hpo_query, (start_date, end_date), fetch=True)
@@ -112,14 +115,14 @@ def extract_event_data(T: datetime, B: int = 5, A: int = 3,
                        db_config: dict = None) -> pd.DataFrame:
     """Extract sw_30min data for an event window around time T.
 
-    Queries the pre-built sw_30min table for the time range
+    Queries the pre-built geoindex.sw_30min table (research database) for the time range
     [T - B days, T + A days - 30min].
 
     Args:
         T: Reference time.
         B: Number of days before T (default: 5).
         A: Number of days after T (default: 3).
-        db_config: Database configuration dict.
+        db_config: Research database configuration dict.
 
     Returns:
         DataFrame with sw_30min records for the event window.
@@ -127,10 +130,11 @@ def extract_event_data(T: datetime, B: int = 5, A: int = 3,
     start = T - timedelta(days=B)
     end = T + timedelta(days=A) - timedelta(minutes=30)
 
-    sql = """
-        SELECT * FROM sw_30min
-        WHERE datetime >= %s AND datetime <= %s
-        ORDER BY datetime
+    cols = ', '.join(f'{v}_{a}' for v in OMNI_COLUMN_MAP for a in ('avg', 'min', 'max'))
+    sql = f"""
+        SELECT datetime {UTC} AS datetime, {cols}, ap30, hp30 FROM geoindex.sw_30min
+        WHERE datetime >= %s::timestamp {UTC} AND datetime <= %s::timestamp {UTC}
+        ORDER BY 1
     """
 
     with PostgresManager(**db_config) as db:

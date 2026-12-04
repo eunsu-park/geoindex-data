@@ -1,0 +1,20 @@
+# sw_30min_config.yaml
+# Connections for the 30-minute solar wind table (geoindex.sw_30min). Variables come from ~/.research_env.
+
+# Source: the data server's time-series database, read-only role.
+source_db:
+  host: ${SWPY_DB_HOST}
+  port: ${SWPY_DB_PORT}
+  database: swpy_data
+  user: ${SWPY_DB_USER}
+  password: ${SWPY_DB_PASSWORD}
+  log_queries: false
+
+# Derived table: the research database, schema geoindex (research-env migration 0002).
+research_db:
+  host: ${RESEARCH_DB_HOST}
+  port: ${RESEARCH_DB_PORT}
+  database: ${RESEARCH_DB_NAME}
+  user: ${RESEARCH_DB_USER}
+  password: ${RESEARCH_DB_PASSWORD}
+  log_queries: false
