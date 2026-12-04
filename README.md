@@ -46,13 +46,18 @@ egghouse[database] @ git+https://github.com/eunsu-park/egghouse.git
 
 ### 1. Environment Variables
 
-Database connection and archive root come from `~/.solaris_env` (the shared
-SolARIS env file; never committed):
+Database connections come from `~/.research_env` (never committed):
 
 ```bash
-source ~/.solaris_env   # SOLARIS_DB_HOST, SOLARIS_DB_PORT, SOLARIS_DB_USER,
-                        # SOLARIS_DB_PASSWORD, SOLARIS_ARCHIVE_ROOT
+source ~/.research_env  # SWPY_DB_* (data server sources, read-only),
+                        # RESEARCH_DB_* (research database: geoindex.sw_30min)
 ```
+
+Since 2026-12-04 downloading and registering belong to the SWPy project: the `download_*`,
+`register_*` and `create_*` scripts and the two old configs are no longer used. The
+30-minute aggregation (`scripts/build_sw_30min.py`, `export_sw_data.py`,
+`extract_sw_events.py`, `configs/sw_30min_config.yaml`) reads `swpy_data` and keeps
+`sw_30min` in the research database as `geoindex.sw_30min`.
 
 ### 2. Initialize Databases
 
